@@ -1,6 +1,11 @@
 // Quick Events - Optimized JavaScript with Analytics
 // Award-winning UI/UX for Gen Z audience
 
+// Fallback stubs to avoid runtime errors if not defined elsewhere
+var QuickEventsAnalytics = (typeof QuickEventsAnalytics !== 'undefined') ? QuickEventsAnalytics : class QuickEventsAnalytics { track() {} };
+var UserJourney = (typeof UserJourney !== 'undefined') ? UserJourney : class UserJourney {};
+var PerformanceMonitor = (typeof PerformanceMonitor !== 'undefined') ? PerformanceMonitor : class PerformanceMonitor {};
+
 class QuickEventsOptimized {
     constructor() {
         this.analytics = new QuickEventsAnalytics();
@@ -55,9 +60,17 @@ class QuickEventsOptimized {
             anchor.addEventListener('click', this.handleSmoothScroll.bind(this));
         });
 
-        window.addEventListener('scroll', this.handleParallax.bind(this));
-        document.addEventListener('mousemove', this.handleMouseMove.bind(this));
         document.addEventListener('keydown', this.handleKeyboard.bind(this));
+
+        const searchForm = document.querySelector('.search-form');
+        if (searchForm) {
+            searchForm.addEventListener('submit', this.handleSearchSubmit.bind(this));
+        }
+
+        const notificationBtn = document.querySelector('.notification-btn');
+        if (notificationBtn) {
+            notificationBtn.addEventListener('click', this.handleNotificationClick.bind(this));
+        }
     }
 
     startAnimations() {
@@ -247,6 +260,33 @@ class QuickEventsOptimized {
             case 'Escape':
                 this.hideAllModals();
                 break;
+        }
+    }
+
+    handleSearchSubmit(event) {
+        event.preventDefault();
+        const form = event.currentTarget || document.querySelector('.search-form');
+        const input = form ? form.querySelector('.search-input') : null;
+        const query = input ? input.value.trim() : '';
+        if (!query) {
+            this.showNotification('🔎 Type something to search', 'info');
+            return;
+        }
+        this.showNotification(`🔍 Searching for "${query}"...`, 'success');
+    }
+
+    handleNotificationClick(event) {
+        const btn = event.currentTarget || document.querySelector('.notification-btn');
+        const badge = btn ? btn.querySelector('.notification-badge') : null;
+        const count = badge ? parseInt(badge.textContent || '0', 10) || 0 : 0;
+        if (count > 0) {
+            this.showNotification(`🔔 You have ${count} new notifications`, 'success');
+            if (badge) {
+                badge.textContent = '0';
+                badge.style.display = 'none';
+            }
+        } else {
+            this.showNotification('🔔 No new notifications', 'info');
         }
     }
 
@@ -474,7 +514,9 @@ const debounce = (func, wait) => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    const app = new QuickEventsApp();
+    const app = new QuickEventsOptimized();
+    app.setupEventListeners();
+    app.startAnimations();
     
     const optimizedParallax = debounce(app.handleParallax.bind(app), 16);
     const optimizedMouseMove = debounce(app.handleMouseMove.bind(app), 16);
@@ -514,5 +556,5 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = QuickEventsApp;
+    module.exports = QuickEventsOptimized;
 } 
